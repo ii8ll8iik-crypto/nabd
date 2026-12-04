@@ -136,7 +136,8 @@ Standard LLMs cannot compute shortest paths on a street graph or evaluate couple
 ## 8. Quick Start, Docker & Automated Verification
 
 ### Live Deployment
-Open **[https://nabd-1-0pxz.onrender.com/](https://nabd-1-0pxz.onrender.com/)** directly in your browser *(public demo runs in ephemeral mode with `POST /api/demo/reset`; free-tier cold start takes ~30s after inactivity)*.
+
+Open the live 3D Studio directly at **[https://nabd-1-0pxz.onrender.com/](https://nabd-1-0pxz.onrender.com/)** (kept warm via automated health pings for instant response—no installation or API key required).
 
 ### Single-Container Docker (Recommended Local Run)
 Bundles the React/MapLibre 3D studio, FastAPI backend, pre-built `.rl` stores, and the `relate` binary on port `7860`:
