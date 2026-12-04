@@ -1,7 +1,7 @@
 # NABD (نبض) — Constructive Urban Physics & Multi-Hop Spatial Simulation
 
-> **Live 3D Studio:** [https://nabd-1-0pxz.onrender.com/](https://nabd-1-0pxz.onrender.com/)  
-> **Forecasting cities by building, not only by breaking.**  
+> 🎬 **2-Minute Official Demo Video:** [Watch NABD · نبض on YouTube](https://youtu.be/YOUR_VIDEO_ID)  
+> 🌐 **Live Interactive Studio:** [https://nabd-1-0pxz.onrender.com/](https://nabd-1-0pxz.onrender.com/)
 > A real-time 3D urban physics studio, transactional `Relate` graph engine, and grounded AI strategist that simulates how injecting **any** new business or public facility ripples across real street topologies, terrain slopes, 3D parcels, ecosystems, and competing services.
 
 ![Nabd System Architecture](docs/assets/nabd-architecture.png)
