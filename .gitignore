@@ -15,3 +15,5 @@ data/raw/*.osm.json
 data/raw/*.elev.json
 data/raw/*.env.json
 !bin/relate
+video-assets/
+video-studio/

@@ -1,8 +1,8 @@
 # NABD (نبض) — Constructive Urban Physics & Multi-Hop Spatial Simulation
 
-> 🎬 **2-Minute Official Demo Video:** [Watch NABD · نبض on YouTube](https://youtu.be/YOUR_VIDEO_ID)  
-> 🌐 **Live Interactive Studio:** [https://nabd-1-0pxz.onrender.com/](https://nabd-1-0pxz.onrender.com/)
-
+> **Live 3D Studio:** [https://nabd-1-0pxz.onrender.com/](https://nabd-1-0pxz.onrender.com/)  
+> **Official Demo Video (1:39 · 60fps):** [Watch NABD · نبض on YouTube](https://youtu.be/UYoXaKrVmMU)  
+> **Forecasting cities by building, not only by breaking.**  
 > A real-time 3D urban physics studio, transactional `Relate` graph engine, and grounded AI strategist that simulates how injecting **any** new business or public facility ripples across real street topologies, terrain slopes, 3D parcels, ecosystems, and competing services.
 
 ![Nabd System Architecture](docs/assets/nabd-architecture.png)
@@ -53,6 +53,11 @@ Every calculation inside `backend/engine/physics.py` and `backend/engine/terrain
 ---
 
 ## 4. Transactional `Relate` Graph Core & Glass-Box Inspection
+
+- **Relate Mode:** `single file` (persistent `.rl` embedded graph stores)
+- **Why this mode:** Zero-server, single-file portability lets judges clone, checksum-verify, and audit the exact city graphs locally while executing real single-digit-millisecond ACID `BEGIN / COMMIT / ROLLBACK` isolation.
+- **What the graph models:** Directed walkable street topologies with elevation slopes, 3D building parcels, residential demand centroids, competing services, parks/ecosystems, and agent decision memory.
+- **Where the data lives:** `data/irbid-yarmouk.rl` and `data/manhattan-midtown.rl` (accompanied by `.sha256` checksums and `.build-receipt.json` receipts).
 
 All spatial state, 3D parcel metadata, service synergies, and decision history live inside indexed single-file `Relate` (`.rl`) stores managed by `backend/relate_core/`:
 
@@ -155,6 +160,11 @@ pip install -r requirements.txt
 ```
 Backend runs on `http://127.0.0.1:8001` and 3D Studio on `http://localhost:5173`.
 
+### Cross-Platform & Judge API Key Notes
+
+- **macOS / Windows Judges:** The bundled `bin/relate` binary targets Linux containers. On macOS (Apple Silicon / Intel) or Windows, use the **Single-Container Docker** command above for an identical one-command run (or install native `relate` from [relatedb.ai/docs/get-started/install](https://relatedb.ai/docs/get-started/install) on your `PATH` before running `./run.sh`).
+- **Zero-Key Core + Optional BYOK AI Strategist:** All core features—3D WebGL maps, all 7 urban physics models, A/B comparison, 200 Monte Carlo bounds, live `Relate` ACID rollback, read-only `Cypher Console`, and deterministic local synthesis—run **100% locally with no API key required**. To test LLM-augmented synthesis, open the **AI** Strategist panel in the UI and enter your own key in the provider settings. Supported providers and defaults: **Google Gemini** (`gemini-2.5-flash`), **OpenAI** (`gpt-4o-mini`), **Anthropic** (`claude-3-5-sonnet-latest`), **DeepSeek** (`deepseek-chat`), **Groq** (`llama-3.3-70b-versatile`), **OpenRouter** (`google/gemini-2.5-flash`), or local **Ollama** (`llama3.2`). No real API keys are committed to this repository.
+
 ### Automated Verification (`pytest` & ACID Transaction Check)
 ```bash
 source .venv/bin/activate
@@ -216,5 +226,14 @@ In keeping with epistemic humility, we explicitly note current boundaries and ne
 4. **Commercial Tile Licensing:** Development uses public tile endpoints for rapid prototyping; production deployments swap cleanly to licensed Mapbox / Google Map Tiles API keys via a single configuration line.
 
 ---
+
+## 11. Capabilities, Third-Party Tools & AI Disclosure
+
+In compliance with the Relate by Neo4j Hackathon Official Rules (Sections 3 & 4):
+
+- **Relate Capabilities Used:** Persistent single-file embedded graph stores (`.rl`), live ACID `BEGIN / COMMIT / ROLLBACK` isolation for constructive what-if urban simulation, read-only multi-hop `Cypher` queries, and MCP server integration (`backend/mcp/server.py`).
+- **Third-Party Open-Source Stack & Data:** FastAPI, Python, React + TypeScript + Vite, MapLibre GL JS (3D WebGL), and OpenStreetMap (`OSM`) urban geometry.
+- **Runtime AI (Optional BYOK):** The Grounded AI Strategist supports judge-supplied API keys (defaulting to Google Gemini `gemini-2.5-flash`) and reasons strictly over computed physics outputs, terrain/park telemetry, and live Relate graph context—never inventing ungrounded demand numbers.
+- **AI-Assisted Development & Demo Production:** **Google Gemini** and **Antigravity** were used as collaborative engineering partners for architectural discussions, code drafting and debugging, UI/bilingual refinement, and documentation review. The demo video was programmatically produced using Playwright, `edge-tts` narration, Python-synthesized ambient audio, and Remotion. All core concepts, mathematical formulations, graph modeling decisions, and final verification were directed and validated by the author.
 
 *Built with mathematical discipline, respect for local urban knowledge, and transactional `Relate` graph architecture.*
