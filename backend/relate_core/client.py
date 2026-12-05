@@ -67,6 +67,7 @@ class RelateClient:
         self.base_url = f"http://127.0.0.1:{self.port}"
         self._lock = threading.RLock()
         self._trace: Deque[RelateTraceEntry] = deque(maxlen=trace_capacity)
+        self._stderr_tail: Deque[str] = deque(maxlen=50)
         self._proc: Optional[subprocess.Popen[str]] = None
         self._start(startup_timeout_s)
         atexit.register(self.close)
@@ -89,16 +90,32 @@ class RelateClient:
 
         self._proc = subprocess.Popen(
             cmd,
-            stdout=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             text=True,
         )
+
+        def _drain_stderr(pipe: Any, tail: Deque[str]) -> None:
+            try:
+                with pipe:
+                    for line in pipe:
+                        tail.append(line)
+            except Exception:
+                pass
+
+        if self._proc.stderr is not None:
+            threading.Thread(
+                target=_drain_stderr,
+                args=(self._proc.stderr, self._stderr_tail),
+                daemon=True,
+            ).start()
 
         deadline = time.monotonic() + timeout_s
         last_err: Optional[Exception] = None
         while time.monotonic() < deadline:
             if self._proc.poll() is not None:
-                err_out = (self._proc.stderr.read() if self._proc.stderr else "").strip()
+                time.sleep(0.05)
+                err_out = "".join(self._stderr_tail).strip()
                 raise RuntimeError(f"relate serve exited early (rc={self._proc.returncode}): {err_out}")
             try:
                 with urllib.request.urlopen(f"{self.base_url}/", timeout=0.5) as resp:
@@ -234,7 +251,10 @@ class RelateClient:
                     )
             finally:
                 if tx_id:
-                    self._http("DELETE", f"/db/{self.database_name}/query/v2/tx/{tx_id}")
+                    try:
+                        self._http("DELETE", f"/db/{self.database_name}/query/v2/tx/{tx_id}")
+                    except Exception:
+                        pass
         return results
 
     def commit_transaction(

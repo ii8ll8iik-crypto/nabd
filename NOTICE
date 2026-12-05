@@ -10,4 +10,4 @@ Third-Party Data & Engine Attributions:
    https://www.openstreetmap.org/copyright
 3. Digital Elevation Models (DEM) — terrain elevations are sourced from
    Open-Meteo Copernicus DEM (CC-BY 4.0) and OpenTopoData SRTM 30m fallback.
-4. Frontend Visualization — built with React, Vite, MapLibre GL JS, and Deck.gl.
+4. Frontend Visualization — built with React, Vite, and MapLibre GL JS.

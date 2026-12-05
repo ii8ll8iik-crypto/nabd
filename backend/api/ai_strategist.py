@@ -177,7 +177,7 @@ def _call_external_llm(
     p = provider.lower().strip()
     if p == "gemini":
         m = (model or PROVIDER_DEFAULTS["gemini"]["model"]).strip()
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key.strip()}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
         contents = [
             {"role": "model" if h.get("role") == "assistant" else "user", "parts": [{"text": h.get("content", "")}]}
             for h in history[-6:]
@@ -188,7 +188,11 @@ def _call_external_llm(
             "contents": contents,
             "generationConfig": {"temperature": 0.35, "maxOutputTokens": 900},
         }
-        req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"})
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key.strip()},
+        )
         with urllib.request.urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         return data["candidates"][0]["content"]["parts"][0]["text"]

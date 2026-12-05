@@ -7,8 +7,10 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
+import threading
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional
@@ -47,6 +49,8 @@ app.add_middleware(
 )
 
 _ENGINE_CACHE: Dict[str, UrbanGraphEngine] = {}
+_ENGINE_LOCK = threading.RLock()
+_VALID_SLUG_RE = re.compile(r"^[a-zA-Z0-9_-]+$")
 _EPHEMERAL_MODE = os.getenv("NABD_EPHEMERAL_DATA", "").strip().lower() in ("1", "true", "yes")
 _EPHEMERAL_TMP = tempfile.TemporaryDirectory(prefix="nabd_live_") if _EPHEMERAL_MODE else None
 
@@ -67,13 +71,16 @@ def _active_data_dir() -> Path:
 
 
 def get_engine(slug: str) -> UrbanGraphEngine:
-    active_dir = _active_data_dir()
-    db_path = active_dir / f"{slug}.rl"
-    if not db_path.exists():
-        raise HTTPException(status_code=404, detail=f"Area '{slug}' not found.")
-    if slug not in _ENGINE_CACHE:
-        _ENGINE_CACHE[slug] = UrbanGraphEngine(db_path)
-    return _ENGINE_CACHE[slug]
+    if not _VALID_SLUG_RE.match(slug):
+        raise HTTPException(status_code=400, detail=f"Invalid area slug '{slug}'.")
+    with _ENGINE_LOCK:
+        active_dir = _active_data_dir()
+        db_path = active_dir / f"{slug}.rl"
+        if not db_path.exists():
+            raise HTTPException(status_code=404, detail=f"Area '{slug}' not found.")
+        if slug not in _ENGINE_CACHE:
+            _ENGINE_CACHE[slug] = UrbanGraphEngine(db_path)
+        return _ENGINE_CACHE[slug]
 
 
 class DemoZoneInput(BaseModel):
@@ -363,10 +370,15 @@ def get_area_layers(slug: str) -> Dict[str, Any]:
 @app.post("/api/area/sync")
 def sync_live_area(req: SyncAreaRequest) -> Dict[str, Any]:
     slug = req.slug or f"live_{req.lat:.3f}_{req.lon:.3f}".replace(".", "_").replace("-", "m")
+    if not _VALID_SLUG_RE.match(slug):
+        raise HTTPException(status_code=400, detail=f"Invalid area slug '{slug}'.")
     label = req.label or f"Live ({req.lat:.4f}, {req.lon:.4f})"
     try:
         meta = ingest_area(slug, label, req.lat, req.lon, req.radius_m, force=req.force)
-        _ENGINE_CACHE.pop(slug, None)
+        with _ENGINE_LOCK:
+            old_eng = _ENGINE_CACHE.pop(slug, None)
+            if old_eng is not None:
+                old_eng.close()
         get_engine(slug)
         return {"status": "synced", "slug": slug, "meta": meta}
     except Exception as exc:
@@ -486,12 +498,13 @@ _VALID_DECISION_STATUSES = {"APPROVED", "REJECTED", "WATCHLIST"}
 
 
 def _shutdown_cached_engines() -> None:
-    for _eng in list(_ENGINE_CACHE.values()):
-        try:
-            _eng.close()
-        except Exception:
-            pass
-    _ENGINE_CACHE.clear()
+    with _ENGINE_LOCK:
+        for _eng in list(_ENGINE_CACHE.values()):
+            try:
+                _eng.close()
+            except Exception:
+                pass
+        _ENGINE_CACHE.clear()
 
 
 _atexit.register(_shutdown_cached_engines)
@@ -635,17 +648,19 @@ def update_parcel_ownership(slug: str, parcel_id: str, req: ParcelOwnershipReque
 @app.post("/api/demo/reset")
 def reset_demo_state() -> Dict[str, Any]:
     """Reset ephemeral public demo bundles back to clean SHA-256 verified baselines."""
-    _shutdown_cached_engines()
-    if _EPHEMERAL_TMP is not None:
-        rt = Path(_EPHEMERAL_TMP.name)
-        for item in rt.iterdir():
-            if item.is_file():
-                item.unlink()
-        _active_data_dir()
+    with _ENGINE_LOCK:
+        _shutdown_cached_engines()
+        if _EPHEMERAL_TMP is not None:
+            rt = Path(_EPHEMERAL_TMP.name)
+            for item in rt.iterdir():
+                if item.is_file():
+                    item.unlink()
+            _active_data_dir()
+        available = sorted(p.stem for p in _active_data_dir().glob("*.rl"))
     return {
         "status": "reset",
         "ephemeral_mode": _EPHEMERAL_MODE,
-        "available_areas": sorted(p.stem for p in _active_data_dir().glob("*.rl")),
+        "available_areas": available,
     }
 
 

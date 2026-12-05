@@ -23,12 +23,15 @@ from backend.engine.physics import (
 mcp = MCPServer("nabd-urban-physics")
 
 _ENGINES: Dict[str, UrbanGraphEngine] = {}
+_VALID_SLUG_RE = re.compile(r"^[a-zA-Z0-9_-]+$")
 _FORBIDDEN_CYPHER = re.compile(
-    r"\b(CREATE|DELETE|DETACH|SET|MERGE|REMOVE|DROP)\b", re.IGNORECASE
+    r"\b(CREATE|DELETE|DETACH|SET|MERGE|REMOVE|DROP|CALL|LOAD|FOREACH)\b", re.IGNORECASE
 )
 
 
 def _get_engine(slug: str) -> UrbanGraphEngine:
+    if not _VALID_SLUG_RE.match(slug):
+        raise ValueError(f"Invalid area slug '{slug}'.")
     db_path = DATA_DIR / f"{slug}.rl"
     if not db_path.exists():
         available = [p.stem for p in sorted(DATA_DIR.glob("*.rl"))]
@@ -107,7 +110,9 @@ def sync_live_area(
     final_slug = slug or f"live_{lat:.3f}_{lon:.3f}".replace(".", "_").replace("-", "m")
     final_label = label or f"Live ({lat:.4f}, {lon:.4f})"
     meta = ingest_area(final_slug, final_label, lat, lon, radius_m)
-    _ENGINES.pop(final_slug, None)
+    old_eng = _ENGINES.pop(final_slug, None)
+    if old_eng is not None:
+        old_eng.close()
     _get_engine(final_slug)
     return json.dumps({"status": "synced", "slug": final_slug, "meta": meta}, ensure_ascii=False, indent=2)
 
